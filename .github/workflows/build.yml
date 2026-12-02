@@ -263,5 +263,21 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: repo
+
+  # The deploy is its OWN job, bound to the github-pages environment, so that
+  # environment's deployment branch policy (main only) actually applies: with the
+  # deploy step inside the build job there was no environment, and a dispatch from
+  # ANY branch published signed packages (opencharly/charly-arch#20). The job
+  # boundary also means the deploy reads the uploaded artifact from a finished job
+  # instead of racing the artifact listing in the same job (a same-job deploy 0.40s
+  # after finalize found 0 artifacts: charly-ubuntu run 46964187787).
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v4
