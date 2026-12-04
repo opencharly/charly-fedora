@@ -69,7 +69,7 @@ GitHub Pages.
 - `charly.yml` — the `fedora-repo-vm` `kind: vm` template and the
   `check-fedora-repo` bed.
 - `.github/workflows/build.yml` — the manual package build + Pages deploy.
-- `.github/workflows/tag-on-merge.yml` — CalVer tag + `CHANGELOG/` on merge.
+- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 - `RPM-GPG-KEY-charly` — the RPM repo signing key.
 - `index.html` — the Pages landing page.
 - `README.md` — this user overview.
