@@ -46,7 +46,13 @@ check-fedora-repo:
         disposable: true
         lifecycle: dev
         description: >-
-            Proves the repo-based install from the published charly-fedora dnf repo (opencharly.github.io/charly-fedora) — the R10 acceptance for the nFPM packaging cutover's Fedora leg. Boots the disposable Fedora Cloud 43 VM, adds the charly .repo, `dnf install charly`, asserts the PACKAGED /usr/bin/charly reports the same version the package manager recorded for the installed package, and proves the welded command plugins dispatch project-less from /tmp.
+            Proves the repo-based install from the published charly-fedora dnf repo (opencharly.github.io/charly-fedora) — the R10 acceptance for the nFPM packaging cutover's Fedora leg. Boots the disposable Fedora Cloud 43 VM, adds the charly .repo, `dnf install charly`, asserts the PACKAGED /usr/bin/charly reports the same version the package manager recorded for the installed package, and proves the packaged binary's declared dependencies are installed (`charly doctor --packaged`).
+        add_candy:
+            # The bed deploys onto a VM, so the "vm" deploy substrate must be in this
+            # bed's own candy closure; without it `deploy add` reports the substrate
+            # unavailable — the same requirement the ubuntu bed and distro-cachyos's
+            # VM beds satisfy.
+            - '@github.com/opencharly/plugin-deploy-vm/candy/plugin-deploy-vm:v2026.314.0712'
         install_opts:
             allow_repo_changes: true
             allow_root_tasks: true
@@ -89,14 +95,23 @@ check-fedora-repo:
                 test -n "$installed" && test -n "$packaged" &&
                 test "$installed" = "$packaged" &&
                 echo FEDORA-REPO-VERSION-OK
-            - check: the welded command plugins dispatch project-less from /tmp
-              id: fedora-welded-command-project-less
+            - check: the packaged charly's declared dependencies are installed (project-less from /tmp)
+              id: fedora-packaged-deps
               exit_status: 0
               stdout:
-                - contains: FEDORA-WELDED-CMD-OK
+                - contains: 'Packaged Dependencies'
               context:
                 - runtime
               command: |
                 cd /tmp &&
-                charly doctor 2>/dev/null | grep -q 'Summary:' &&
-                echo FEDORA-WELDED-CMD-OK
+                charly doctor --packaged
+            - check: a declared dependency removed out-of-band makes --packaged fail, while the old grep still passes (the negative case + the vacuous-assertion spike)
+              id: fedora-packaged-deps-negative
+              exit_status: 1
+              stdout:
+                - contains: 'OLD-GREP-STILL-PASSES'
+                - contains: 'gocryptfs'
+              context:
+                - runtime
+              command: |
+                cd /tmp && sudo rpm -e --nodeps gocryptfs >/dev/null 2>&1; charly doctor 2>/dev/null | grep -q 'Summary:' && echo OLD-GREP-STILL-PASSES; charly doctor --packaged
